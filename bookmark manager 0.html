@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Bookmark Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-bg: #0a0a0a;
+            --secondary-bg: #1a1a1a;
+            --card-bg: #2a2a2a;
+            --accent-color: #007aff;
+            --accent-hover: #0056cc;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --border-color: #333;
+            --success-color: #30d158;
+            --warning-color: #ff9f0a;
+            --error-color: #ff453a;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, var(--primary-bg) 0%, #1a1a2e 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-color), #5856d6, #af52de);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            align-items: center;
+        }
+
+        .input-group {
+            position: relative;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            backdrop-filter: blur(20px);
+            transition: all 0.3s ease;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+        }
+
+        .url-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            padding: 1rem 1.5rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 122, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .search-sort {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .search-input {
+            padding: 0.75rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            width: 250px;
+            backdrop-filter: blur(20px);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .sort-select {
+            padding: 0.75rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            cursor: pointer;
+            backdrop-filter: blur(20px);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .tags-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .tags-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .tag {
+            padding: 0.5rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(20px);
+            position: relative;
+        }
+
+        .tag:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .tag.active {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+
+        .tag-count {
+            margin-left: 0.5rem;
+            opacity: 0.7;
+            font-size: 0.8rem;
+        }
+
+        .bookmarks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .bookmark-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bookmark-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 122, 255, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .bookmark-card:hover::before {
+            opacity: 1;
+        }
+
+        .bookmark-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-color);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .bookmark-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .favicon {
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            background: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .bookmark-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            flex: 1;
+            text-decoration: none;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .bookmark-title:hover {
+            color: var(--accent-color);
+        }
+
+        .bookmark-url {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-decoration: none;
+            margin-bottom: 1rem;
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bookmark-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .bookmark-tag {
+            padding: 0.25rem 0.75rem;
+            background: rgba(0, 122, 255, 0.2);
+            border: 1px solid rgba(0, 122, 255, 0.3);
+            border-radius: 12px;
+            font-size: 0.8rem;
+            color: var(--accent-color);
+        }
+
+        .bookmark-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .bookmark-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.5rem;
+            background: none;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--glass-bg);
+            color: var(--text-primary);
+        }
+
+        .delete-btn:hover {
+            color: var(--error-color);
+            border-color: var(--error-color);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .floating-action {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 122, 255, 0.3);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .floating-action:hover {
+            transform: scale(1.1);
+        }
+
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            backdrop-filter: blur(20px);
+            color: var(--text-primary);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .notification.error {
+            border-left: 4px solid var(--error-color);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .title {
+                font-size: 2rem;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .search-sort {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-input {
+                width: 100%;
+            }
+
+            .bookmarks-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--glass-border);
+            border-radius: 50%;
+            border-top-color: var(--accent-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">Smart Bookmark Manager</h1>
+            <p class="subtitle">Intelligently organize your web with AI-powered tagging</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalBookmarks">0</div>
+                <div class="stat-label">Total Bookmarks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalTags">0</div>
+                <div class="stat-label">Unique Tags</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayAdded">0</div>
+                <div class="stat-label">Added Today</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="input-group">
+                <input type="url" id="urlInput" class="url-input" placeholder="Enter URL to bookmark...">
+                <button id="addBookmark" class="btn btn-primary">
+                    <span id="addText">Add Bookmark</span>
+                    <span id="loadingSpinner" class="loading" style="display: none;"></span>
+                </button>
+            </div>
+            <div class="search-sort">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search bookmarks...">
+                <select id="sortSelect" class="sort-select">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="alphabetical">Alphabetical</option>
+                    <option value="mostTags">Most Tags</option>
+                </select>
+            </div>
+            <button id="clearAll" class="btn btn-secondary">Clear All</button>
+        </div>
+
+        <div class="tags-section">
+            <h2 class="section-title">Filter by Tags</h2>
+            <div class="tags-grid" id="tagsGrid">
+                <div class="tag active" data-tag="all">All Bookmarks <span class="tag-count" id="allCount">0</span></div>
+            </div>
+        </div>
+
+        <div class="bookmarks-grid" id="bookmarksGrid">
+            <div class="empty-state">
+                <div class="empty-icon">🔖</div>
+                <h3>No bookmarks yet</h3>
+                <p>Add your first bookmark to get started with smart organization</p>
+            </div>
+        </div>
+    </div>
+
+    <button class="floating-action" id="quickAdd" title="Quick Add">+</button>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        class SmartBookmarkManager {
+            constructor() {
+                this.bookmarks = JSON.parse(localStorage.getItem('smartBookmarks') || '[]');
+                this.tags = new Set();
+                this.filteredTag = 'all';
+                this.searchQuery = '';
+                this.sortBy = 'newest';
+                
+                this.initializeElements();
+                this.attachEventListeners();
+                this.loadBookmarks();
+                this.updateStats();
+                this.renderTags();
+            }
+
+            initializeElements() {
+                this.urlInput = document.getElementById('urlInput');
+                this.addButton = document.getElementById('addBookmark');
+                this.addText = document.getElementById('addText');
+                this.loadingSpinner = document.getElementById('loadingSpinner');
+                this.searchInput = document.getElementById('searchInput');
+                this.sortSelect = document.getElementById('sortSelect');
+                this.clearAllButton = document.getElementById('clearAll');
+                this.bookmarksGrid = document.getElementById('bookmarksGrid');
+                this.tagsGrid = document.getElementById('tagsGrid');
+                this.quickAddButton = document.getElementById('quickAdd');
+                this.notification = document.getElementById('notification');
+            }
+
+            attachEventListeners() {
+                this.addButton.addEventListener('click', () => this.addBookmark());
+                this.urlInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addBookmark();
+                });
+                this.searchInput.addEventListener('input', (e) => {
+                    this.searchQuery = e.target.value.toLowerCase();
+                    this.renderBookmarks();
+                });
+                this.sortSelect.addEventListener('change', (e) => {
+                    this.sortBy = e.target.value;
+                    this.renderBookmarks();
+                });
+                this.clearAllButton.addEventListener('click', () => this.clearAllBookmarks());
+                this.quickAddButton.addEventListener('click', () => {
+                    this.urlInput.focus();
+                    this.urlInput.scrollIntoView({ behavior: 'smooth' });
+                });
+                
+                // Listen for tag clicks
+                this.tagsGrid.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('tag')) {
+                        const tag = e.target.dataset.tag;
+                        this.filterByTag(tag);
+                    }
+                });
+            }
+
+            async addBookmark() {
+                const url = this.urlInput.value.trim();
+                if (!url) {
+                    this.showNotification('Please enter a URL', 'error');
+                    return;
+                }
+
+                if (!this.isValidUrl(url)) {
+                    this.showNotification('Please enter a valid URL', 'error');
+                    return;
+                }
+
+                // Check for duplicates
+                if (this.bookmarks.some(bookmark => bookmark.url === url)) {
+                    this.showNotification('Bookmark already exists', 'error');
+                    return;
+                }
+
+                this.setLoading(true);
+
+                try {
+                    const bookmarkData = await this.generateBookmarkData(url);
+                    this.bookmarks.unshift(bookmarkData);
+                    this.saveBookmarks();
+                    this.updateStats();
+                    this.renderTags();
+                    this.renderBookmarks();
+                    this.urlInput.value = '';
+                    this.showNotification('Bookmark added successfully!', 'success');
+                } catch (error) {
+                    this.showNotification('Failed to add bookmark', 'error');
+                    console.error('Error adding bookmark:', error);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            async generateBookmarkData(url) {
+                // Simulate API call for page data
+                const title = await this.extractPageTitle(url);
+                const tags = this.generateSmartTags(url, title);
+                
+                return {
+                    id: Date.now() + Math.random(),
+                    url: url,
+                    title: title,
+                    tags: tags,
+                    dateAdded: new Date().toISOString(),
+                    domain: new URL(url).hostname
+                };
+            }
+
+            async extractPageTitle(url) {
+                // Simulate title extraction
+                const domain = new URL(url).hostname;
+                const domainTitles = {
+                    'github.com': 'GitHub Repository',
+                    'stackoverflow.com': 'Stack Overflow Question',
+                    'medium.com': 'Medium Article',
+                    'dev.to': 'Dev.to Article',
+                    'codepen.io': 'CodePen Demo',
+                    'dribbble.com': 'Dribbble Design',
+                    'behance.net': 'Behance Project',
+                    'youtube.com': 'YouTube Video',
+                    'linkedin.com': 'LinkedIn Profile',
+                    'twitter.com': 'Twitter Post',
+                    'reddit.com': 'Reddit Thread',
+                    'news.ycombinator.com': 'Hacker News Post'
+                };
+
+                return domainTitles[domain] || `${domain.charAt(0).toUpperCase() + domain.slice(1)} Page`;
+            }
+
+            generateSmartTags(url, title) {
+                const tags = [];
+                const domain = new URL(url).hostname;
+                const path = new URL(url).pathname.toLowerCase();
+                const titleLower = title.toLowerCase();
+
+                // Domain-based tags
+                const domainTags = {
+                    'github.com': ['development', 'code', 'opensource'],
+                    'stackoverflow.com': ['development', 'programming', 'help'],
+                    'medium.com': ['article', 'blog', 'reading'],
+                    'dev.to': ['development', 'programming', 'tutorial'],
+                    'codepen.io': ['frontend', 'demo', 'css'],
+                    'dribbble.com': ['design', 'inspiration', 'ui'],
+                    'behance.net': ['design', 'portfolio', 'creative'],
+                    'youtube.com': ['video', 'tutorial', 'entertainment'],
+                    'linkedin.com': ['professional', 'networking', 'career'],
+                    'twitter.com': ['social', 'news', 'updates'],
+                    'reddit.com': ['discussion', 'community', 'social'],
+                    'news.ycombinator.com': ['tech', 'news', 'startup']
+                };
+
+                if (domainTags[domain]) {
+                    tags.push(...domainTags[domain]);
+                }
+
+                // Path-based tags
+                if (path.includes('/docs') || path.includes('/documentation')) tags.push('documentation');
+                if (path.includes('/api')) tags.push('api');
+                if (path.includes('/tutorial')) tags.push('tutorial');
+                if (path.includes('/blog')) tags.push('blog');
+                if (path.includes('/news')) tags.push('news');
+
+                // Title-based tags
+                const titleKeywords = {
+                    'react': ['react', 'frontend'],
+                    'vue': ['vue', 'frontend'],
+                    'angular': ['angular', 'frontend'],
+                    'javascript': ['javascript', 'programming'],
+                    'python': ['python', 'programming'],
+                    'css': ['css', 'styling'],
+                    'html': ['html', 'frontend'],
+                    'design': ['design', 'ui'],
+                    'tutorial': ['tutorial', 'learning'],
+                    'api': ['api', 'development'],
+                    'tool': ['tools', 'productivity'],
+                    'framework': ['framework', 'development']
+                };
+
+                Object.entries(titleKeywords).forEach(([keyword, relatedTags]) => {
+                    if (titleLower.includes(keyword)) {
+                        tags.push(...relatedTags);
+                    }
+                });
+
+                // Add general category tag
+                if (domain.includes('edu')) tags.push('education');
+                if (domain.includes('gov')) tags.push('government');
+                if (domain.includes('org')) tags.push('organization');
+
+                // Remove duplicates and limit to 5 tags
+                return [...new Set(tags)].slice(0, 5);
+            }
+
+            isValidUrl(string) {
+                try {
+                    new URL(string);
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            deleteBookmark(id) {
+                this.bookmarks = this.bookmarks.filter(bookmark => bookmark.id !== id);
+                this.saveBookmarks();
+                this.updateStats();
+                this.renderTags();
+                this.renderBookmarks();
+                this.showNotification('Bookmark deleted', 'success');
+            }
+
+            clearAllBookmarks() {
+                if (this.bookmarks.length === 0) {
+                    this.showNotification('No bookmarks to clear', 'error');
+                    return;
+                }
+
+                if (confirm('Are you sure you want to delete all bookmarks? This action cannot be undone.')) {
+                    this.bookmarks = [];
+                    this.saveBookmarks();
+                    this.updateStats();
+                    this.renderTags();
+                    this.renderBookmarks();
+                    this.showNotification('All bookmarks cleared', 'success');
+                }
+            }
+
+            filterByTag(tag) {
+                this.filteredTag = tag;
+                this.renderBookmarks();
+                
+                // Update active tag
+                document.querySelectorAll('.tag').forEach(tagEl => {
+                    tagEl.classList.toggle('active', tagEl.dataset.tag === tag);
+                });
+            }
+
+            getFilteredBookmarks() {
+                let filtered = this.bookmarks;
+
+                // Filter by tag
+                if (this.filteredTag !== 'all') {
+                    filtered = filtered.filter(bookmark => 
+                        bookmark.tags.includes(this.filteredTag)
+                    );
+                }
+
+                // Filter by search query
+                if (this.searchQuery) {
+                    filtered = filtered.filter(bookmark =>
+                        bookmark.title.toLowerCase().includes(this.searchQuery) ||
+                        bookmark.url.toLowerCase().includes(this.searchQuery) ||
+                        bookmark.tags.some(tag => tag.toLowerCase().includes(this.searchQuery))
+                    );
+                }
+
+                // Sort bookmarks
+                filtered.sort((a, b) => {
+                    switch (this.sortBy) {
+                        case 'oldest':
+                            return new Date(a.dateAdded) - new Date(b.dateAdded);
+                        case 'alphabetical':
+                            return a.title.localeCompare(b.title);
+                        case 'mostTags':
+                            return b.tags.length - a.tags.length;
+                        case 'newest':
+                        default:
+                            return new Date(b.dateAdded) - new Date(a.dateAdded);
+                    }
+                });
+
+                return filtered;
+            }
+
+            renderBookmarks() {
+                const filtered = this.getFilteredBookmarks();
+                
+                if (filtered.length === 0) {
+                    this.bookmarksGrid.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">🔍</div>
+                            <h3>No bookmarks found</h3>
+                            <p>Try adjusting your search or filter criteria</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                this.bookmarksGrid.innerHTML = filtered.map(bookmark => `
+                    <div class="bookmark-card" data-id="${bookmark.id}">
+                        <div class="bookmark-header">
+                            <div class="favicon">${this.getFaviconLetter(bookmark.domain)}</div>
+                            <a href="${bookmark.url}" target="_blank" class="bookmark-title" title="${bookmark.title}">
+                                ${bookmark.title}
+                            </a>
+                        </div>
+                        <a href="${bookmark.url}" target="_blank" class="bookmark-url" title="${bookmark.url}">
+                            ${bookmark.url}
+                        </a>
+                        <div class="bookmark-tags">
+                            ${bookmark.tags.map(tag => `<span class="bookmark-tag">${tag}</span>`).join('')}
+                        </div>
+                        <div class="bookmark-meta">
+                            <span>${this.formatDate(bookmark.dateAdded)}</span>
+                            <div class="bookmark-actions">
+                                <button class="action-btn" onclick="navigator.clipboard.writeText('${bookmark.url}')" title="Copy URL">📋</button>
+                                <button class="action-btn delete-btn" onclick="bookmarkManager.deleteBookmark(${bookmark.id})" title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            getFaviconLetter(domain) {
+                return domain.charAt(0).toUpperCase();
+            }
+
+            formatDate(dateString) {
+                const date = new Date(dateString);
+                const now = new Date();
+                const diff = now - date;
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                
+                if (days === 0) return 'Today';
+                if (days === 1) return 'Yesterday';
+                if (days < 7) return `${days} days ago`;
+                if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+                if (days < 365) return `${Math.floor(days / 30)} months ago`;
+                return `${Math.floor(days / 365)} years ago`;
+            }
+
+            updateStats() {
+                const today = new Date().toDateString();
+                const todayAdded = this.bookmarks.filter(bookmark => 
+                    new Date(bookmark.dateAdded).toDateString() === today
+                ).length;
+
+                document.getElementById('totalBookmarks').textContent = this.bookmarks.length;
+                document.getElementById('totalTags').textContent = this.tags.size;
+                document.getElementById('todayAdded').textContent = todayAdded;
+                document.getElementById('allCount').textContent = this.bookmarks.length;
+            }
+
+            renderTags() {
+                // Collect all tags
+                this.tags.clear();
+                this.bookmarks.forEach(bookmark => {
+                    bookmark.tags.forEach(tag => this.tags.add(tag));
+                });
+
+                const tagCounts = {};
+                this.bookmarks.forEach(bookmark => {
+                    bookmark.tags.forEach(tag => {
+                        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+                    });
+                });
+
+                const sortedTags = Array.from(this.tags).sort();
+                
+                this.tagsGrid.innerHTML = `
+                    <div class="tag ${this.filteredTag === 'all' ? 'active' : ''}" data-tag="all">
+                        All Bookmarks <span class="tag-count">${this.bookmarks.length}</span>
+                    </div>
+                    ${sortedTags.map(tag => `
+                        <div class="tag ${this.filteredTag === tag ? 'active' : ''}" data-tag="${tag}">
+                            ${tag} <span class="tag-count">${tagCounts[tag]}</span>
+                        </div>
+                    `).join('')}
+                `;
+            }
+
+            saveBookmarks() {
+                localStorage.setItem('smartBookmarks', JSON.stringify(this.bookmarks));
+            }
+
+            loadBookmarks() {
+                this.renderBookmarks();
+            }
+
+            setLoading(loading) {
+                if (loading) {
+                    this.addText.style.display = 'none';
+                    this.loadingSpinner.style.display = 'inline-block';
+                    this.addButton.disabled = true;
+                } else {
+                    this.addText.style.display = 'inline';
+                    this.loadingSpinner.style.display = 'none';
+                    this.addButton.disabled = false;
+                }
+            }
+
+            showNotification(message, type = 'success') {
+                this.notification.textContent = message;
+                this.notification.className = `notification ${type}`;
+                this.notification.classList.add('show');
+                
+                setTimeout(() => {
+                    this.notification.classList.remove('show');
+                }, 3000);
+            }
+
+            // Advanced features
+            exportBookmarks() {
+                const data = {
+                    bookmarks: this.bookmarks,
+                    exported: new Date().toISOString(),
+                    version: '1.0'
+                };
+                
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `bookmarks-${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                this.showNotification('Bookmarks exported successfully!', 'success');
+            }
+
+            importBookmarks(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        if (data.bookmarks && Array.isArray(data.bookmarks)) {
+                            this.bookmarks = [...this.bookmarks, ...data.bookmarks];
+                            this.saveBookmarks();
+                            this.updateStats();
+                            this.renderTags();
+                            this.renderBookmarks();
+                            this.showNotification(`Imported ${data.bookmarks.length} bookmarks!`, 'success');
+                        } else {
+                            this.showNotification('Invalid bookmark file format', 'error');
+                        }
+                    } catch (error) {
+                        this.showNotification('Error reading bookmark file', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            }
+
+            // Analytics and insights
+            getTopTags(limit = 5) {
+                const tagCounts = {};
+                this.bookmarks.forEach(bookmark => {
+                    bookmark.tags.forEach(tag => {
+                        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+                    });
+                });
+                
+                return Object.entries(tagCounts)
+                    .sort(([,a], [,b]) => b - a)
+                    .slice(0, limit);
+            }
+
+            getBookmarksByMonth() {
+                const monthCounts = {};
+                this.bookmarks.forEach(bookmark => {
+                    const date = new Date(bookmark.dateAdded);
+                    const monthKey = `${date.getFullYear()}-${date.getMonth() + 1}`;
+                    monthCounts[monthKey] = (monthCounts[monthKey] || 0) + 1;
+                });
+                return monthCounts;
+            }
+
+            getDomainStatistics() {
+                const domainCounts = {};
+                this.bookmarks.forEach(bookmark => {
+                    domainCounts[bookmark.domain] = (domainCounts[bookmark.domain] || 0) + 1;
+                });
+                
+                return Object.entries(domainCounts)
+                    .sort(([,a], [,b]) => b - a)
+                    .slice(0, 10);
+            }
+        }
+
+        // Initialize the bookmark manager
+        const bookmarkManager = new SmartBookmarkManager();
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + K for quick search
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                bookmarkManager.searchInput.focus();
+            }
+            
+            // Ctrl/Cmd + B for quick bookmark
+            if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+                e.preventDefault();
+                bookmarkManager.urlInput.focus();
+            }
+            
+            // Escape to clear search
+            if (e.key === 'Escape') {
+                if (bookmarkManager.searchInput === document.activeElement) {
+                    bookmarkManager.searchInput.value = '';
+                    bookmarkManager.searchQuery = '';
+                    bookmarkManager.renderBookmarks();
+                }
+            }
+        });
+
+        // Add drag and drop functionality
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const text = e.dataTransfer.getData('text');
+            if (bookmarkManager.isValidUrl(text)) {
+                bookmarkManager.urlInput.value = text;
+                bookmarkManager.urlInput.focus();
+                bookmarkManager.showNotification('URL detected! Click Add Bookmark to save it.', 'success');
+            }
+        });
+
+        // Add context menu for advanced actions
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('.bookmark-card')) {
+                e.preventDefault();
+                // Could implement custom context menu here
+            }
+        });
+
+        // Performance monitoring
+        const performanceObserver = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                if (entry.entryType === 'navigation' && entry.loadEventEnd > 2000) {
+                    console.warn('Slow page load detected:', entry.loadEventEnd);
+                }
+            }
+        });
+
+        try {
+            performanceObserver.observe({ entryTypes: ['navigation'] });
+        } catch (e) {
+            // Performance Observer not supported
+        }
+
+        // Service Worker registration for offline functionality
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch(registrationError => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+
+        // Add installation prompt for PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Show install button
+            const installButton = document.createElement('button');
+            installButton.textContent = 'Install App';
+            installButton.className = 'btn btn-secondary';
+            installButton.style.position = 'fixed';
+            installButton.style.bottom = '2rem';
+            installButton.style.left = '2rem';
+            installButton.style.zIndex = '1000';
+            
+            installButton.addEventListener('click', () => {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the A2HS prompt');
+                    }
+                    deferredPrompt = null;
+                    installButton.remove();
+                });
+            });
+            
+            document.body.appendChild(installButton);
+        });
+
+        // Add analytics tracking (privacy-focused)
+        class AnalyticsTracker {
+            constructor() {
+                this.events = [];
+                this.sessionStart = Date.now();
+            }
+            
+            track(event, data = {}) {
+                this.events.push({
+                    event,
+                    data,
+                    timestamp: Date.now(),
+                    sessionTime: Date.now() - this.sessionStart
+                });
+                
+                // Store locally for privacy
+                localStorage.setItem('bookmarkAnalytics', JSON.stringify(this.events.slice(-100)));
+            }
+            
+            getUsageStats() {
+                return {
+                    totalEvents: this.events.length,
+                    sessionDuration: Date.now() - this.sessionStart,
+                    mostUsedFeatures: this.getMostUsedFeatures(),
+                    averageBookmarksPerSession: this.getAverageBookmarksPerSession()
+                };
+            }
+            
+            getMostUsedFeatures() {
+                const featureCounts = {};
+                this.events.forEach(event => {
+                    featureCounts[event.event] = (featureCounts[event.event] || 0) + 1;
+                });
+                
+                return Object.entries(featureCounts)
+                    .sort(([,a], [,b]) => b - a)
+                    .slice(0, 5);
+            }
+            
+            getAverageBookmarksPerSession() {
+                const addEvents = this.events.filter(e => e.event === 'bookmark_added');
+                return addEvents.length;
+            }
+        }
+
+        const analytics = new AnalyticsTracker();
+
+        // Track user interactions
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'addBookmark') {
+                analytics.track('bookmark_added');
+            } else if (e.target.classList.contains('tag')) {
+                analytics.track('tag_filtered', { tag: e.target.dataset.tag });
+            } else if (e.target.classList.contains('delete-btn')) {
+                analytics.track('bookmark_deleted');
+            }
+        });
+
+        // Add theme switcher
+        class ThemeManager {
+            constructor() {
+                this.currentTheme = localStorage.getItem('bookmarkTheme') || 'dark';
+                this.applyTheme();
+            }
+            
+            toggleTheme() {
+                this.currentTheme = this.currentTheme === 'dark' ? 'light' : 'dark';
+                this.applyTheme();
+                localStorage.setItem('bookmarkTheme', this.currentTheme);
+            }
+            
+            applyTheme() {
+                if (this.currentTheme === 'light') {
+                    document.documentElement.style.setProperty('--primary-bg', '#ffffff');
+                    document.documentElement.style.setProperty('--secondary-bg', '#f5f5f5');
+                    document.documentElement.style.setProperty('--card-bg', '#ffffff');
+                    document.documentElement.style.setProperty('--text-primary', '#000000');
+                    document.documentElement.style.setProperty('--text-secondary', '#666666');
+                    document.documentElement.style.setProperty('--border-color', '#e0e0e0');
+                    document.documentElement.style.setProperty('--glass-bg', 'rgba(255, 255, 255, 0.8)');
+                    document.documentElement.style.setProperty('--glass-border', 'rgba(0, 0, 0, 0.1)');
+                } else {
+                    document.documentElement.style.setProperty('--primary-bg', '#0a0a0a');
+                    document.documentElement.style.setProperty('--secondary-bg', '#1a1a1a');
+                    document.documentElement.style.setProperty('--card-bg', '#2a2a2a');
+                    document.documentElement.style.setProperty('--text-primary', '#ffffff');
+                    document.documentElement.style.setProperty('--text-secondary', '#a0a0a0');
+                    document.documentElement.style.setProperty('--border-color', '#333');
+                    document.documentElement.style.setProperty('--glass-bg', 'rgba(255, 255, 255, 0.05)');
+                    document.documentElement.style.setProperty('--glass-border', 'rgba(255, 255, 255, 0.1)');
+                }
+            }
+        }
+
+        const themeManager = new ThemeManager();
+
+        // Add theme toggle button
+        const themeToggle = document.createElement('button');
+        themeToggle.innerHTML = themeManager.currentTheme === 'dark' ? '☀️' : '🌙';
+        themeToggle.className = 'floating-action';
+        themeToggle.style.bottom = '8rem';
+        themeToggle.style.width = '50px';
+        themeToggle.style.height = '50px';
+        themeToggle.title = 'Toggle Theme';
+        themeToggle.addEventListener('click', () => {
+            themeManager.toggleTheme();
+            themeToggle.innerHTML = themeManager.currentTheme === 'dark' ? '☀️' : '🌙';
+        });
+        document.body.appendChild(themeToggle);
+
+        console.log('🔖 Smart Bookmark Manager loaded successfully!');
+        console.log('📊 Analytics tracking enabled (privacy-focused)');
+        console.log('⌨️  Keyboard shortcuts: Ctrl+K (search), Ctrl+B (bookmark), Esc (clear)');
+    </script>
+</body>
+</html>
